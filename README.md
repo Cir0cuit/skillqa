@@ -1,3 +1,5 @@
+[![M8ven Score](https://m8ven.ai/badge/mcp/cir0cuit/skillqa)](https://m8ven.ai/mcp/cir0cuit/skillqa?s=readme)
+
 # skillqa: Skill Quality Assurance for Claude Code
 
 ## Don’t keep or install token-eating garbage just because some wannabe AI vibe coding influencer told you to!
