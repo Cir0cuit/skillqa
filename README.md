@@ -2,7 +2,9 @@
 
 # skillqa: Skill Quality Assurance for Claude Code
 
-## Don’t keep or install token-eating garbage just because some wannabe AI vibe coding influencer told you to!
+A Claude Code skill that reviews skills, plugins, marketplaces and MCP servers before you install them, and scans what you already have for extensions that cost tokens without doing useful work.
+
+Project page: https://cir0cuit.dev/skillqa
 
 **Security scanners tell you whether an extension is dangerous. skillqa tells
 you whether it is worth having.**
