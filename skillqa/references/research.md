@@ -8,7 +8,8 @@ such as searxng), plus the files on disk.
 
 0. **Why is it here?** Use the history output the main agent passed to you;
    if you must run it yourself, run
-   `python3 "$HOME/.claude/skills/skillqa/scripts/history.py" <bare name> <id> --current-session <session id>`
+   `python3 "<skillqa scripts folder>/history.py" <bare name> <id> --current-session <session id>`
+   (the main agent gives you the scripts folder)
    (`py -3` on Windows) and read the memory notes it points to. No hits proves nothing
    (old transcripts are deleted, other machines are missing): then look for
    other signs of deliberate setup and ask the user while in doubt. Who installed it, when, and what did the user say?

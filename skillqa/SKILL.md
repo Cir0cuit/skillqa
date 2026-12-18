@@ -32,11 +32,12 @@ decision: mention it, and ask before reversing it.
 **History comes first.** Before rating any item, find out why it is there:
 
 ```bash
-python3 "$HOME/.claude/skills/skillqa/scripts/history.py" <name> [<name> ...] --current-session ${CLAUDE_SESSION_ID}
+python3 "${CLAUDE_SKILL_DIR}/scripts/history.py" <name> [<name> ...] --current-session ${CLAUDE_SESSION_ID}
 ```
 
 On Windows, call Python as `py -3` (or `python`) instead of `python3`; the
-`"$HOME/..."` path works in both PowerShell and Git Bash.
+script path works in both PowerShell and Git Bash. Pass the same scripts
+folder to any subagent that runs a script.
 
 It searches every past session in every project, the memory notes, the
 CLAUDE.md files, the decisions file and the hook scripts. USER lines are what
@@ -167,7 +168,7 @@ Evidence: <URLs and path:line>
    when the user asks for a global scan, from the home folder:
 
    ```bash
-   python3 "$HOME/.claude/skills/skillqa/scripts/inventory.py" --text --out <scratch folder>/skillqa-inventory.json
+   python3 "${CLAUDE_SKILL_DIR}/scripts/inventory.py" --text --out <scratch folder>/skillqa-inventory.json
    ```
 
    Use the session's scratch folder if it has one, otherwise a new temporary

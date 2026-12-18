@@ -1,0 +1,14 @@
+{
+  "name": "skillqa",
+  "version": "1.0.0",
+  "description": "Reviews Claude Code skills, plugins, marketplaces and MCP servers before you install them, and scans what you already have for extensions that cost tokens without doing useful work.",
+  "author": {
+    "name": "Cir0cuit",
+    "url": "https://github.com/Cir0cuit"
+  },
+  "homepage": "https://cir0cuit.dev/skillqa",
+  "repository": "https://github.com/Cir0cuit/skillqa",
+  "license": "MIT",
+  "keywords": ["skills", "plugins", "mcp", "install-gate", "audit", "token-usage"],
+  "skills": ["./skillqa"]
+}

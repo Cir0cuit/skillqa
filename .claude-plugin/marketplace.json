@@ -1,0 +1,16 @@
+{
+  "name": "cir0cuit",
+  "description": "Claude Code plugins by Cir0cuit",
+  "owner": {
+    "name": "Cir0cuit",
+    "url": "https://github.com/Cir0cuit"
+  },
+  "plugins": [
+    {
+      "name": "skillqa",
+      "source": "./",
+      "description": "Reviews skills, plugins, marketplaces and MCP servers before you install them, and scans what you already have for dead weight.",
+      "category": "development"
+    }
+  ]
+}

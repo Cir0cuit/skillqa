@@ -124,6 +124,22 @@ Evidence: skills/memory/SKILL.md:4,75; code.claude.com/docs/en/memory
 You need Claude Code, Python 3 and git. There is nothing else to install:
 the scripts use only the Python standard library.
 
+### As a plugin
+
+In Claude Code:
+
+```
+/plugin marketplace add Cir0cuit/skillqa
+/plugin install skillqa@cir0cuit
+```
+
+Or from a shell: `claude plugin marketplace add Cir0cuit/skillqa`, then
+`claude plugin install skillqa@cir0cuit`. Installed this way, the command is
+`/skillqa:skillqa`, and `/plugin marketplace update cir0cuit` gets new
+versions.
+
+### Manually
+
 Clone the repository and link the skill into your personal skills folder.
 
 **Linux and macOS:**
@@ -174,7 +190,8 @@ skill has not yet been run end to end on Windows or macOS.
 
 ## Use
 
-- `/skillqa` scans everything installed. Inside a git repository the scan
+- `/skillqa` (`/skillqa:skillqa` when installed as a plugin) scans
+  everything installed. Inside a git repository the scan
   also judges what fits that project; elsewhere it judges globally.
 - `/skillqa <plugin id, marketplace, repository URL or folder>` vets one
   extension.
@@ -223,6 +240,8 @@ names of the extensions being checked.
 ## What is inside
 
 ```
+.claude-plugin/plugin.json                    plugin manifest
+.claude-plugin/marketplace.json               marketplace file for /plugin marketplace add
 skillqa/SKILL.md                              verdicts, install gate, scan, report format, rules
 skillqa/scripts/inventory.py                  read-only inventory of everything installed
 skillqa/scripts/history.py                    what you and past sessions said about each item
