@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 """Read-only inventory of everything that extends Claude Code on this machine.
 
-    python3 inventory.py [--project DIR] [--no-details] [--text] [--out FILE]
+    python3 inventory.py [--project DIR] [--current-session ID] [--no-details] [--text] [--out FILE]
 
 Prints JSON (or a short text summary with --text): project context, skills
 (user, project, plugin, claude.ai-synced), plugins and synced plugins with
 their components, hook events and always-on token cost, marketplaces, MCP
-servers, the settings that already limit any of them, and the usage counters
-Claude Code keeps. Any part that fails is named under "errors".
+servers, the size of the skill listing and of each skill's line in it, the
+settings that already limit any of them, and the usage counters Claude Code
+keeps. Any part that fails is named under "errors".
 
+    --current-session ID
+                   measure the skill listing of this session; without it, the
+                   newest session of the project folder is used
     --out FILE     write the JSON to FILE (with --text, print the summary too)
     --self-test    check the secret filters and exit
 
-It reads files and runs only `git rev-parse`, `git ls-files`,
+Of transcripts it reads only the skill listing Claude Code recorded. It reads
+files and runs only `git rev-parse`, `git ls-files`,
 `claude plugin list --json` and `claude plugin details <id>`. From MCP server
 definitions and server allow/deny rules it prints only names, types, URL
 hosts and a package or script name that passes strict shape checks; never
@@ -88,7 +93,7 @@ def frontmatter(skill_md):
     if not m:
         return info
     head = m.group(1)
-    for key in ("name", "description", "disable-model-invocation", "user-invocable"):
+    for key in ("name", "description", "when_to_use", "disable-model-invocation", "user-invocable"):
         km = re.search(rf"^{re.escape(key)}:\s*(.*?)(?=^\S[\w-]*:|\Z)", head, re.S | re.M)
         if km:
             val = " ".join(line.strip() for line in km.group(1).strip().splitlines())
@@ -113,6 +118,7 @@ def skills_in(root, source, pattern="*/SKILL.md", prefix=""):
             "path": str(skill_md.parent),
             "symlink": skill_md.parent.is_symlink(),
             "description": (fm.get("description") or "")[:400],
+            "_listed_text": " - ".join(t for t in (fm.get("description"), fm.get("when_to_use")) if t),
             "lines": fm.get("lines"),
             "disable_model_invocation": fm.get("disable-model-invocation"),
             "user_invocable": fm.get("user-invocable"),
@@ -197,7 +203,7 @@ def hook_events(folder, manifest):
 def plugin_components(folder):
     p = Path(folder or "")
     comp = {"skills": [], "agents": [], "commands": [], "hooks": [], "mcp_servers": [], "hook_files_injecting_context": []}
-    if not p.is_dir():
+    if not folder or not p.is_dir():  # built-in plugins have no folder; Path("") would be the current one
         return comp
     manifest = load_json(p / ".claude-plugin" / "plugin.json") or {}
     comp["skills"] = sorted({s.parent.name for s in p.glob("skills/*/SKILL.md")})
@@ -369,6 +375,10 @@ def self_test():
         got = url_host(u)
         assert got == want, f"url_host({u!r}) = {got!r}, wanted {want!r}"
     assert safe_server_rule({"serverCommand": ["npx", "x", "TOKEN123abc"], "serverUrl": "https://u:p@h.example/?k=1"}) == {"serverUrl_host": "https://h.example", "serverCommand": "npx"}
+    listing = listing_entries("- a: does a\n- p:b: first\nsecond line\n- c\n- d: cut sho\u2026\n- e: " + "x" * 1535 + "\u2026")
+    assert list(listing) == ["a", "p:b", "c", "d", "e"], list(listing)
+    got = {n: is_trimmed(line, 1536) for n, line in listing.items()}
+    assert got == {"a": None, "p:b": None, "c": "name only", "d": "shortened", "e": None}, got
     print("self-test passed")
 
 
@@ -449,10 +459,120 @@ def effective(settings, key):
     return None
 
 
-def mark_skills(skill_list, settings, plugin_list):
-    overrides = {}
+# Claude Code 2.1.358 gives the listing 3 characters per token of 1 % of the context window.
+CHARS_PER_TOKEN = 3
+
+
+def est_tokens(chars):
+    return None if chars is None else round(chars / CHARS_PER_TOKEN)
+
+
+def listing_entries(content):
+    """{skill name: its line} from the text of a recorded skill listing."""
+    out = {}
+    for part in re.split(r"\n(?=- )", content.strip()):
+        if part.startswith("- "):
+            out[part[2:].split(": ", 1)[0].strip()] = part
+    return out
+
+
+def is_trimmed(line, max_desc):
+    """How the listing budget cut this line: "name only", "shortened", or None."""
+    name, sep, desc = line[2:].partition(": ")
+    if not sep:
+        return "name only"
+    # A cut at the per-description cap ends the same way but has nothing to do with the budget.
+    return "shortened" if desc.endswith("\u2026") and len(desc) < max_desc - 1 else None
+
+
+def recorded_listing(session):
+    """The skill listing Claude really received, from the newest matching transcript; (entries, file)."""
+    projects = CLAUDE / "projects"
+    if session:
+        files = list(projects.glob(f"*/{session}.jsonl")) if re.fullmatch(r"[\w-]+", session) else []
+    else:
+        files = list((projects / re.sub(r"[^A-Za-z0-9]", "-", str(PROJECT))).glob("*.jsonl"))
+    for f in sorted(files, key=lambda p: p.stat().st_mtime, reverse=True):
+        entries = {}
+        try:
+            with open(f, encoding="utf-8", errors="replace") as fh:
+                for line in fh:
+                    if '"skill_listing"' not in line:
+                        continue
+                    try:
+                        att = json.loads(line).get("attachment")
+                    except (ValueError, AttributeError):
+                        continue
+                    if not isinstance(att, dict) or att.get("type") != "skill_listing":
+                        continue
+                    if att.get("isInitial"):
+                        entries = {}  # a full listing replaces the last one; others only add to it
+                    entries.update(listing_entries(att.get("content") or ""))
+        except OSError as e:
+            ERRORS.append(f"skill listing: could not read {f}: {e.__class__.__name__}")
+        if entries:
+            return entries, str(f)
+    return {}, None
+
+
+def skill_listing(skill_list, settings, overrides):
+    """Size of the listing and of every line in it, whether the budget cut any, and the limits set on skills."""
+    max_desc = effective(settings, "skillListingMaxDescChars") or 1536
+    fraction = effective(settings, "skillListingBudgetFraction") or 0.01
+    entries, source = recorded_listing(opt("--current-session"))
+    for s in skill_list:
+        text = s.pop("_listed_text", None)
+        if s["name"] in entries and s.get("override") != "name-only" and not is_trimmed(entries[s["name"]], max_desc):
+            s["listing_chars"] = len(entries[s["name"]])
+        elif text is not None:  # the line at its full length, also for a skill that is hidden or cut now
+            s["listing_chars"] = len(f"- {s['name']}: {text[:max_desc]}")
+        s["listing_tokens"] = est_tokens(s.get("listing_chars"))
+    named_only = {n for n, (_, value) in overrides.items() if value == "name-only"}
+    trimmed = {n: how for n, how in ((n, is_trimmed(line, max_desc)) for n, line in entries.items())
+               if how and not (how == "name only" and n in named_only)}
+    total = sum(map(len, entries.values())) + max(len(entries) - 1, 0) if entries else None
+    env_budget = os.environ.get("SLASH_COMMAND_TOOL_CHAR_BUDGET")
+    by_name = {s["name"]: s for s in skill_list}
+    limits = []
+    for n, (scope, value) in sorted(overrides.items()):
+        if value != "on":
+            s = by_name.get(n) or next((x for x in skill_list if x["name"].split(":", 1)[-1] == n and not x["source"].startswith("plugin ")), None)
+            limits.append({"name": n, "limit": value, "set_in": scope, "listing_chars": s and s.get("listing_chars"),
+                           "listing_tokens": s and s.get("listing_tokens"),
+                           "source": s["source"] if s else "not on disk: bundled with Claude Code, or gone"})
+    for s in skill_list:
+        if str(s.get("disable_model_invocation")).lower() == "true":
+            limits.append({"name": s["name"], "limit": "disable-model-invocation", "set_in": "its own SKILL.md",
+                           "listing_chars": s.get("listing_chars"), "listing_tokens": s.get("listing_tokens"), "source": s["source"]})
+    for scope, sel in settings.items():
+        for rule in sel.get("deny_rules", []):
+            if rule.startswith("Skill"):
+                limits.append({"name": rule, "limit": "deny rule", "set_in": scope})
+    return {
+        "measured_from": source,
+        "skills_listed": len(entries) or None,
+        "chars": total,
+        "tokens": est_tokens(total),
+        "budget_chars": {"fixed": int(env_budget)} if (env_budget or "").isdigit() else
+                        {"200k window": round(200_000 * fraction * CHARS_PER_TOKEN), "1M window": round(1_000_000 * fraction * CHARS_PER_TOKEN)},
+        "cut_by_budget": trimmed if entries else None,
+        "largest": [{"name": n, "chars": len(line)} for n, line in sorted(entries.items(), key=lambda kv: -len(kv[1]))[:5]],
+        "limits": limits,
+        "note": "tokens are estimates (characters / 3). cut_by_budget is the proof that the listing is over its budget: "
+                "Claude Code shortens or drops descriptions only then. A hidden skill has no line and no chance to be used, so its usage count says nothing.",
+    }
+
+
+def skill_overrides(settings):
+    """{key: (scope, value)} as Claude Code resolves skillOverrides."""
+    out = {}
     for scope in ("user", "project", "local", "managed"):  # later scopes win per key
-        overrides.update(settings.get(scope, {}).get("skillOverrides") or {})
+        out.update({k: (scope, v) for k, v in (settings.get(scope, {}).get("skillOverrides") or {}).items()})
+    return out
+
+
+def mark_skills(skill_list, settings, plugin_list, overrides):
+    overrides = {k: v for k, (_, v) in overrides.items()}
     sync_skills = effective(settings, "syncClaudeAiSkills")
     enabled_here = {p["id"]: bool(p.get("projectEnabled", p.get("enabled"))) for p in plugin_list}
     for s in skill_list:
@@ -493,7 +613,9 @@ def main():
         "settings": settings_controls(root),
         "usage": usage(),
     }
-    mark_skills(skill_list, data["settings"], plugin_list)
+    overrides = skill_overrides(data["settings"])
+    mark_skills(skill_list, data["settings"], plugin_list, overrides)
+    data["skill_listing"] = sl = skill_listing(skill_list, data["settings"], overrides)
     if OUT:
         Path(OUT).write_text(json.dumps(data, indent=2, default=str) + "\n", encoding="utf-8")
     if "--text" not in args:
@@ -516,7 +638,18 @@ def main():
     for s in skill_list:
         if not s["source"].startswith("plugin"):
             marks = (" (symlink)" if s.get("symlink") else "") + (f" override={s['override']}" if s.get("override") else "") + ("" if s["loaded_here"] else " NOT LOADED HERE")
-            print(f"  skill  {s['name']:<48} {s['source']}{marks}")
+            print(f"  skill  {s['name']:<48} {s['source']} line~{s['listing_tokens']} tok{marks}")
+    budget = ", ".join(f"{v} ({k})" for k, v in sl["budget_chars"].items())
+    if sl["chars"] is None:
+        print(f"skill listing: no recorded listing found, total size unknown  budget: {budget} chars")
+    else:
+        cut = sl["cut_by_budget"]
+        print(f"skill listing: {sl['skills_listed']} skills, {sl['chars']} chars (~{sl['tokens']} tok)  budget: {budget} chars  "
+              f"cut by the budget: {', '.join(f'{n} ({how})' for n, how in cut.items()) or 'none'}")
+        print(f"  largest lines: {', '.join('{name} {chars}'.format(**e) for e in sl['largest'])}")
+    for lim in sl["limits"]:
+        size = f" line~{lim['listing_tokens']} tok" if lim.get("listing_tokens") else ""
+        print(f"  limit  {lim['name']:<48} {lim['limit']} ({lim['set_in']}){size}{'  ' + lim['source'] if lim.get('source', '').startswith('not on disk') else ''}")
     for m in data["mcp"]["configured"]:
         print(f"  mcp    {m['name']:<48} {m['where']}{'  ' + m['package_hint'] if m.get('package_hint') else ''}")
 
