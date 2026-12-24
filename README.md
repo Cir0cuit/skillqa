@@ -24,6 +24,8 @@ don't, and helps you act on what it finds.
 skillqa reads it (without running any of its code), researches it and gives a
 verdict. If it is garbage, Claude refuses and says why, and points to the
 native feature or a better tool that does the job. You can still insist.
+Extensions you built yourself are installed without a review, unless you ask
+for one.
 The gate needs one line in your `CLAUDE.md`; see [Install](#install).
 
 **A full scan.** Run `/skillqa` and it inventories everything that extends
@@ -34,7 +36,7 @@ each one into a verdict, with evidence:
 | Verdict | Meaning |
 |---|---|
 | **Total garbage** | Does nothing useful, or a native Claude Code feature does its main job. Remove it. |
-| **Questionable** | Narrow use, mixed results or high cost. Keep it, but limit it, with the exact setting. |
+| **Questionable** | Narrow use, mixed results or high cost. Keep it, but limit it, with the exact setting where one is needed. |
 | **Not useful at the moment** | Fine elsewhere, no use in this project or task. Turn it off here only. |
 | **Fix** | Worth keeping but broken. You get the diagnosis and the fix, never "remove". |
 | **Keep** | Earns its place. |
@@ -69,8 +71,14 @@ proposed change is listed on its own, with what you lose if you apply it.
 - **It measures the real cost**, including what most listings miss:
   always-on tokens ([`claude plugin details`](https://code.claude.com/docs/en/plugins/install)), hooks that add text to every
   session, prompt or subagent, MCP server instructions, hooks on every tool
-  call, files written into your projects, and usage counters showing what you
-  actually use.
+  call, files written into your projects, the size of the skill listing, and
+  usage counters showing what you actually use.
+- **It does not hide skills to save a few tokens.** A skill set to
+  `user-invocable-only` disappears from Claude's view, name included. skillqa
+  suggests that only when Claude starting the skill by itself would do harm,
+  when only you are meant to start it, when you ask for it, or when something
+  else fully covers it. Limits set earlier are listed in every scan, with the reason for
+  each.
 - **It never runs the extension** to find out what it does. It reads it.
 
 ## Example
@@ -219,7 +227,8 @@ It creates and extends the file as you decide;
 Both scripts only read local files. `history.py` reads your Claude Code
 transcripts and memory notes; of tool output it reads only your answers to
 Claude's questions and your reasons for rejecting a tool call, and it masks
-anything shaped like a key, token or password before printing. `inventory.py` never prints
+anything shaped like a key, token or password before printing. `inventory.py` reads only
+the recorded skill listing from the transcripts, and never prints
 environment values, headers or command-line flag values from MCP server
 definitions. Research uses the web search Claude Code already has, with the
 names of the extensions being checked.
