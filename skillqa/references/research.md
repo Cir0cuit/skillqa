@@ -12,18 +12,23 @@ such as searxng), plus the files on disk.
    (the main agent gives you the scripts folder)
    (`py -3` on Windows) and read the memory notes it points to. No hits proves nothing
    (old transcripts are deleted, other machines are missing): then look for
-   other signs of deliberate setup and ask the user while in doubt. Who installed it, when, and what did the user say?
-   If the user asked for it, or a session built it at their request, it is
-   protected (SKILL.md, "Protected items"): your job is then to check it
-   works and fix it, not to judge whether it should stay. Quote the user's
+   other signs of deliberate setup and report any doubt, so that the main agent
+   can ask the user. Who installed it, when, and what did the user say?
+   If the user asked for it before the request now being handled (a request
+   that was refused or never carried out does not count), or a session set it
+   up at their request, it is
+   protected (SKILL.md, "Protected items"): your job is then to check
+   whether it works and describe the fix, without changing anything, not to
+   judge whether it should stay. Quote the user's
    words in the evidence.
 1. **What does it actually do?** From its code, SKILL.md files, hooks, MCP
    tool list and MCP server `instructions`, not from its README's promises.
 2. **Which native feature or installed tool covers it, fully or partly?**
    Prove it: list what the item does, and for each capability name the tool
-   or feature that also does it. One uncovered capability (for example a
-   whole-site crawl that the other scraper has no tool for) means it is not
-   covered. Check
+   or feature that also does it. Against another installed tool, one
+   uncovered capability (for example a whole-site crawl that the other scraper
+   has no tool for) means it is not covered. Against a native feature the main
+   job decides; list what the feature does not cover. Check
    [native-counterparts.md](native-counterparts.md), then confirm against the
    current Claude Code docs (code.claude.com/docs), because features change.
 3. **What does it cost while installed?**
@@ -33,6 +38,10 @@ such as searxng), plus the files on disk.
    - Hooks on SessionStart, UserPromptSubmit, UserPromptExpansion,
      PostModelSwitch or SubagentStart, and hook files that return
      `additionalContext`, put text into the model's context; read them.
+   - Standalone and synced skills: one line in the skill listing
+     (`listing_chars` and `listing_tokens` in the inventory). It counts as a
+     cost of the whole setup, and only when `skill_listing.cut_by_budget`
+     names skills.
    - MCP server `instructions` enter the system prompt of every session where
      the server is on.
    - Hooks on every tool call, tools that load up front (`alwaysLoad`), files
@@ -45,7 +54,9 @@ such as searxng), plus the files on disk.
    answers, discussions, reviews, benchmarks by people other than the author.
    Last release and commit dates. Whether it needs another product, a paid
    account or credentials that were never set up. Which project types it is
-   for.
+   for. For every issue you cite, read it to the end and write down which part
+   it affects and whether the main job works without that part. An issue about
+   a tool that measures something is not a finding about the thing measured.
    An MCP server reached over the network (SSE or HTTP) whose backend is not
    running when a session starts is marked failed and lists no tools, so a
    hook that starts the backend on first use can never fire; check how the
@@ -53,7 +64,8 @@ such as searxng), plus the files on disk.
 6. **Has the user used it?** The usage counters in the inventory
    (`usage.pluginUsage`, `usage.skillUsage`, with `numStartups` for scale),
    the `/skill-doctor` report if available, and "Not used recently" in the
-   `/plugin` Installed tab.
+   `/plugin` Installed tab. A hidden or disabled item had no chance to be
+   used: its counter says nothing.
 
 ## Where to look, strongest first
 
@@ -77,10 +89,13 @@ public footprint" and lists the searches tried. In addition:
   job, or code reading that shows it does nothing useful (path:line), plus
   evidence that nobody deliberately set it up: no history, no other signs of
   deliberate setup, and, if any doubt remains, the user's answer.
+- **Banned item**: the quoted ban with file and line. Nothing else is needed.
 - **Fix**: the evidence of the fault (logs, start-up errors, config, code)
   and the fix, tested where that can be done without running the extension.
-- **Questionable**: evidence of narrow scope, mixed results or high cost,
-  plus the exact limiting setting.
+- **Questionable**: evidence of narrow scope, mixed results or high cost (with
+  the measured number), plus the exact limiting setting if one is needed.
+  For a setting that hides a skill: the reason from SKILL.md, "Hiding a skill from Claude", and
+  what Claude can then no longer do.
 - **Not useful at the moment**: the project facts (stack, task) that make it
   irrelevant here.
 

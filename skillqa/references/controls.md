@@ -32,13 +32,30 @@ reach its plugins until then.
 
 ## Standalone skills (`~/.claude/skills`, `.claude/skills`)
 
+What each `skillOverrides` value leaves, mildest first. SKILL.md, "Hiding a
+skill from Claude", says when the last two may be recommended.
+
+| Value | Claude sees | Claude can load it | The user can type `/name` |
+|---|---|---|---|
+| `"on"` | Name and description | Yes | Yes |
+| `"name-only"` | Name | Yes | Yes |
+| `"user-invocable-only"` (`user-only` in `/skills`) | Nothing, not even the name | No, and it cannot suggest it either | Yes |
+| `"off"` | Nothing | No | No |
+
+The listing's budget is 1 % of the context window, counted as 3 characters per
+token: 6,000 characters for a 200k window, 30,000 for 1M (measured with Claude
+Code 2.1.358). Over it, Claude Code itself shortens descriptions or leaves only
+the name, those of the least used skills first.
+
 | Goal | How |
 |---|---|
+| Room for every description | `"skillListingBudgetFraction": 0.02` in a settings file (default 0.01) |
+| Shorter listing when it is over budget; Claude can still load the skill | `skillOverrides: {"<name>": "name-only"}` |
 | Delete | Remove its folder (for a symlinked skill, remove the link, and the target only if nothing else uses it) |
-| Only when the user types `/name` | `skillOverrides: {"<name>": "user-invocable-only"}`, or `disable-model-invocation: true` in its SKILL.md |
-| Cheaper listing | `skillOverrides: {"<name>": "name-only"}` |
-| Hide completely | `skillOverrides: {"<name>": "off"}` |
+| Only when the user types `/name`: Claude no longer sees the skill, not even its name, and cannot load or suggest it | `skillOverrides: {"<name>": "user-invocable-only"}`, or `disable-model-invocation: true` in its SKILL.md |
+| Hide from Claude and from the user | `skillOverrides: {"<name>": "off"}` |
 | Block outright | `permissions.deny`: `"Skill(<name>)"` and `"Skill(<name> *)"` |
+| Lift a limit | Delete the skill's entry from `skillOverrides` in the settings file that sets it |
 | Per project | Put `skillOverrides` in that project's `.claude/settings.local.json` (or `/skills`, Space, Esc) |
 | Bundled Claude Code skills | `disableBundledSkills: true` turns all of them off; prefer leaving them |
 

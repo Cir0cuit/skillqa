@@ -21,10 +21,14 @@ Then one section per other decision:
   system the user runs Claude Code on>.
 - **Verdict:** <Total garbage, Questionable, Not useful at the moment, Fix,
   Keep, or banned>. A ban means: refuse outright, even if asked again.
-- **If found installed:** <remove at once and report, or report and ask>
+- **If found installed:** <remove at once and report, only if the user said so
+  in their own words; otherwise report and ask>
   (bans only; without this line, skillqa reports and asks).
 - **Covers:** <ids, marketplaces, skill prefixes, publishers, when more than
   one item>.
 - **Reason:** <the deciding facts, with sources>.
+- **Decided by:** <the user, in their own words: "..."; or accepted from a
+  scan, with the reason the scan gave. A limit accepted from a scan is judged
+  again in the next one>.
 - **Recommendation / enforced by:** <the exact setting or CLAUDE.md section>.
 - **Use instead:** <native feature or better tool, if any>.
