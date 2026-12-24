@@ -1,5 +1,11 @@
 # skillqa: Skill Quality Assurance for Claude Code
 
+<p align="center"><img src="docs/hero.webp" alt="skillqa: skill quality assurance for Claude Code, with an install gate and a full scan" width="720"></p>
+
+[![Claude Code skill](https://img.shields.io/badge/Claude%20Code-skill-d97757?logo=claude&logoColor=white)](https://code.claude.com/docs/en/skills)
+[![Python 3](https://img.shields.io/badge/Python-3-3776ab?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 A Claude Code skill that reviews skills, plugins, marketplaces and MCP servers before you install them, and scans what you already have for extensions that cost tokens without doing useful work.
 
 Project page: https://cir0cuit.dev/skillqa
