@@ -1,5 +1,3 @@
-[![M8ven Score](https://m8ven.ai/badge/mcp/cir0cuit/skillqa)](https://m8ven.ai/mcp/cir0cuit/skillqa?s=readme)
-
 # skillqa: Skill Quality Assurance for Claude Code
 
 A Claude Code skill that reviews skills, plugins, marketplaces and MCP servers before you install them, and scans what you already have for extensions that cost tokens without doing useful work.
