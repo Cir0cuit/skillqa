@@ -1,6 +1,6 @@
 {
   "name": "skillqa",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Reviews Claude Code skills, plugins, marketplaces and MCP servers before you install them, and scans what you already have for extensions that cost tokens without doing useful work.",
   "author": {
     "name": "Cir0cuit",
