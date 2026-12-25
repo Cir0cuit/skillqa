@@ -1,9 +1,11 @@
 # skillqa: Skill Quality Assurance for Claude Code
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.webp">
-  <img src="docs/hero-light.webp" alt="skillqa: skill quality assurance for Claude Code, with an install gate and a full scan" width="100%">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.webp">
+    <img src="docs/hero-light.webp" alt="skillqa: skill quality assurance for Claude Code, with an install gate and a full scan" width="100%">
+  </picture>
+</p>
 
 [![Claude Code skill](https://img.shields.io/badge/Claude%20Code-skill-d97757?logo=claude&logoColor=white)](https://code.claude.com/docs/en/skills)
 [![Python 3](https://img.shields.io/badge/Python-3-3776ab?logo=python&logoColor=white)](https://www.python.org/)
